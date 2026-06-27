@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dentistry Quiz</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 100%);
+      min-height: 100vh;
+      color: #1e293b;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0369a1, #0d9488);
+      color: white;
+      padding: 28px 20px 20px;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    }
+    header h1 { font-size: 2rem; letter-spacing: 1px; margin-bottom: 4px; }
+    header p { font-size: 0.95rem; opacity: 0.85; }
+
+    /* SCORE BAR */
+    #score-bar {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      background: #fff;
+      padding: 12px 20px;
+      border-bottom: 2px solid #e2e8f0;
+      font-size: 0.95rem;
+      flex-wrap: wrap;
+    }
+    .score-pill {
+      background: #f1f5f9;
+      border-radius: 20px;
+      padding: 6px 18px;
+      font-weight: 600;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .score-pill span { color: #0369a1; font-size: 1.1rem; }
+
+    /* TIMER */
+    #timer-display { color: #dc2626; }
+
+    /* TABS */
+    #tabs {
+      display: flex;
+      overflow-x: auto;
+      background: #fff;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0 16px;
+      gap: 4px;
+    }
+    .tab-btn {
+      padding: 12px 18px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #64748b;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { color: #0369a1; }
+    .tab-btn.active {
+      color: #0369a1;
+      border-bottom-color: #0369a1;
+      background: #f0f9ff;
+      border-radius: 8px 8px 0 0;
+    }
+    .tab-btn.completed { color: #16a34a; }
+    .tab-btn.completed.active { color: #16a34a; border-bottom-color: #16a34a; background: #f0fdf4; }
+
+    /* QUIZ AREA */
+    #quiz-area { max-width: 820px; margin: 32px auto; padding: 0 16px 60px; }
+
+    .subject-panel { display: none; }
+    .subject-panel.active { display: block; }
+
+    .subject-header {
+      background: linear-gradient(135deg, #0369a1, #0891b2);
+      color: white;
+      border-radius: 14px 14px 0 0;
+      padding: 18px 24px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .questions-container {
+      background: white;
+      border-radius: 0 0 14px 14px;
+      padding: 24px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+
+    .question-card {
+      margin-bottom: 28px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .question-card:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+    .question-text {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 14px;
+      line-height: 1.55;
+    }
+    .question-num {
+      display: inline-block;
+      background: #0369a1;
+      color: white;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      text-align: center;
+      line-height: 28px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+
+    .options { display: flex; flex-direction: column; gap: 10px; }
+
+    .option-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 0.93rem;
+      color: #334155;
+      text-align: left;
+      transition: all 0.18s;
+      font-family: inherit;
+      line-height: 1.45;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: #0369a1;
+      background: #eff6ff;
+      transform: translateX(3px);
+    }
+    .option-btn .opt-label {
+      background: #e2e8f0;
+      color: #475569;
+      border-radius: 5px;
+      padding: 1px 8px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .option-btn.correct {
+      border-color: #16a34a;
+      background: #f0fdf4;
+      color: #15803d;
+    }
+    .option-btn.correct .opt-label { background: #16a34a; color: white; }
+    .option-btn.wrong {
+      border-color: #dc2626;
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+    .option-btn.wrong .opt-label { background: #dc2626; color: white; }
+    .option-btn:disabled { cursor: default; }
+
+    .feedback {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.correct-fb { background: #dcfce7; color: #15803d; border-left: 4px solid #16a34a; }
+    .feedback.wrong-fb { background: #fee2e2; color: #b91c1c; border-left: 4px solid #dc2626; }
+
+    /* SUBJECT NAV BUTTONS */
+    .subject-nav {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+      gap: 12px;
+    }
+    .nav-btn {
+      background: #0369a1;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 24px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s;
+      font-family: inherit;
+    }
+    .nav-btn:hover { background: #0284c7; }
+    .nav-btn.finish-btn { background: #16a34a; }
+    .nav-btn.finish-btn:hover { background: #15803d; }
+    .nav-btn:disabled { background: #94a3b8; cursor: default; }
+
+    /* RESULTS MODAL */
+    #results-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.65);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #results-overlay.show { display: flex; }
+
+    #results-card {
+      background: white;
+      border-radius: 20px;
+      max-width: 540px;
+      width: 100%;
+      padding: 36px 32px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+      animation: popIn 0.35s ease;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.85); opacity: 0; }
+      to   { transform: scale(1);    opacity: 1; }
+    }
+
+    #results-card .trophy { font-size: 3.5rem; margin-bottom: 12px; }
+    #results-card h2 { font-size: 1.6rem; color: #1e293b; margin-bottom: 6px; }
+    #results-card .final-score {
+      font-size: 3rem;
+      font-weight: 800;
+      color: #0369a1;
+      margin: 10px 0;
+    }
+    #results-card .grade-label {
+      display: inline-block;
+      padding: 6px 20px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 20px;
+    }
+
+    .subject-breakdown {
+      text-align: left;
+      margin: 18px 0;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.9rem;
+    }
+    .breakdown-row:last-child { border-bottom: none; }
+    .breakdown-row .subj-name { color: #475569; font-weight: 500; }
+    .breakdown-row .subj-score { font-weight: 700; color: #0369a1; }
+
+    .result-bar-wrap { background: #f1f5f9; border-radius: 8px; height: 8px; margin-top: 4px; }
+    .result-bar { height: 8px; border-radius: 8px; background: #0369a1; transition: width 0.6s ease; }
+
+    .restart-btn {
+      background: linear-gradient(135deg, #0369a1, #0d9488);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 32px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      font-family: inherit;
+      transition: opacity 0.18s;
+    }
+    .restart-btn:hover { opacity: 0.88; }
+
+    /* PROGRESS BAR */
+    .progress-wrap { background: #e2e8f0; border-radius: 4px; height: 5px; margin: 0 0 20px; }
+    .progress-fill { height: 5px; border-radius: 4px; background: linear-gradient(90deg, #0369a1, #0d9488); transition: width 0.3s; }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.4rem; }
+      .tab-btn { padding: 10px 12px; font-size: 0.78rem; }
+      .subject-header { font-size: 1rem; padding: 14px 16px; }
+      .questions-container { padding: 16px; }
+      #results-card { padding: 24px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🦷 Dentistry MCQ Quiz</h1>
+  <p>5 Subjects · 25 Questions · Test Your Knowledge</p>
+</header>
+
+<div id="score-bar">
+  <div class="score-pill">Score: <span id="live-score">0</span> / <span id="live-total">0</span></div>
+  <div class="score-pill">Answered: <span id="live-answered">0</span> / 25</div>
+  <div class="score-pill">⏱ Time: <span id="timer-display">00:00</span></div>
+</div>
+
+<div id="tabs">
+  <button class="tab-btn active" onclick="showSubject(0)" id="tab-0">💊 Pharmacology</button>
+  <button class="tab-btn" onclick="showSubject(1)" id="tab-1">🔬 Oral Pathology</button>
+  <button class="tab-btn" onclick="showSubject(2)" id="tab-2">🩺 Oral Medicine</button>
+  <button class="tab-btn" onclick="showSubject(3)" id="tab-3">🦴 Periodontics</button>
+  <button class="tab-btn" onclick="showSubject(4)" id="tab-4">🦷 Endodontics</button>
+</div>
+
+<div id="quiz-area">
+
+  <!-- ===== SUBJECT 1: DENTAL PHARMACOLOGY ===== -->
+  <div class="subject-panel active" id="panel-0">
+    <div class="subject-header">💊 Dental Pharmacology</div>
+    <div class="questions-container">
+      <div class="progress-wrap"><div class="progress-fill" id="prog-0" style="width:0%"></div></div>
+
+      <div class="question-card" id="q0-0">
+        <div class="question-text"><span class="question-num">1</span>The most commonly used local anesthetic in dentistry is:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,0,0,0)"><span class="opt-label">A</span> Bupivacaine</button>
+          <button class="option-btn" onclick="answer(this,0,0,1)"><span class="opt-label">B</span> Lignocaine (Lidocaine)</button>
+          <button class="option-btn" onclick="answer(this,0,0,2)"><span class="opt-label">C</span> Prilocaine</button>
+          <button class="option-btn" onclick="answer(this,0,0,3)"><span class="opt-label">D</span> Articaine</button>
+        </div>
+        <div class="feedback" id="fb-0-0"></div>
+      </div>
+
+      <div class="question-card" id="q0-1">
+        <div class="question-text"><span class="question-num">2</span>Adrenaline (epinephrine) is added to local anesthetic solutions primarily to:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,0,1,0)"><span class="opt-label">A</span> Increase the speed of onset</button>
+          <button class="option-btn" onclick="answer(this,0,1,1)"><span class="opt-label">B</span> Prolong duration and reduce systemic toxicity by causing vasoconstriction</button>
+          <button class="option-btn" onclick="answer(this,0,1,2)"><span class="opt-label">C</span> Reduce post-operative pain</button>
+          <button class="option-btn" onclick="answer(this,0,1,3)"><span class="opt-label">D</span> Prevent allergic reactions</button>
+        </div>
+        <div class="feedback" id="fb-0-1"></div>
+      </div>
+
+      <div class="question-card" id="q0-2">
+        <div class="question-text"><span class="question-num">3</span>Which antibiotic is the first-line drug of choice for acute dentoalveolar abscess in a non-penicillin-allergic patient?</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,0,2,0)"><span class="opt-label">A</span> Erythromycin</button>
+          <button class="option-btn" onclick="answer(this,0,2,1)"><span class="opt-label">B</span> Metronidazole</button>
+          <button class="option-btn" onclick="answer(this,0,2,2)"><span class="opt-label">C</span> Amoxicillin</button>
+          <button class="option-btn" onclick="answer(this,0,2,3)"><span class="opt-label">D</span> Ciprofloxacin</button>
+        </div>
+        <div class="feedback" id="fb-0-2"></div>
+      </div>
+
+      <div class="question-card" id="q0-3">
+        <div class="question-text"><span class="question-num">4</span>NSAIDs reduce dental pain by inhibiting which enzyme?</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,0,3,0)"><span class="opt-label">A</span> Phospholipase A2</button>
+          <button class="option-btn" onclick="answer(this,0,3,1)"><span class="opt-label">B</span> Cyclo-oxygenase (COX)</button>
+          <button class="option-btn" onclick="answer(this,0,3,2)"><span class="opt-label">C</span> Lipoxygenase</button>
+          <button class="option-btn" onclick="answer(this,0,3,3)"><span class="opt-label">D</span> Thromboxane synthase</button>
+        </div>
+        <div class="feedback" id="fb-0-3"></div>
+      </div>
+
+      <div class="question-card" id="q0-4">
+        <div class="question-text"><span class="question-num">5</span>A patient is allergic to penicillin. The most appropriate antibiotic alternative for dental infection is:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,0,4,0)"><span class="opt-label">A</span> Amoxicillin-clavulanate</button>
+          <button class="option-btn" onclick="answer(this,0,4,1)"><span class="opt-label">B</span> Clindamycin</button>
+          <button class="option-btn" onclick="answer(this,0,4,2)"><span class="opt-label">C</span> Co-trimoxazole</button>
+          <button class="option-btn" onclick="answer(this,0,4,3)"><span class="opt-label">D</span> Tetracycline</button>
+        </div>
+        <div class="feedback" id="fb-0-4"></div>
+      </div>
+
+      <div class="subject-nav">
+        <button class="nav-btn" disabled>← Previous</button>
+        <button class="nav-btn" onclick="showSubject(1)">Next Subject →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SUBJECT 2: ORAL PATHOLOGY ===== -->
+  <div class="subject-panel" id="panel-1">
+    <div class="subject-header" style="background: linear-gradient(135deg,#7c3aed,#a855f7);">🔬 Oral Pathology</div>
+    <div class="questions-container">
+      <div class="progress-wrap"><div class="progress-fill" id="prog-1" style="width:0%"></div></div>
+
+      <div class="question-card" id="q1-0">
+        <div class="question-text"><span class="question-num">6</span>The most common odontogenic cyst is:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,1,0,0)"><span class="opt-label">A</span> Dentigerous cyst</button>
+          <button class="option-btn" onclick="answer(this,1,0,1)"><span class="opt-label">B</span> Radicular (periapical) cyst</button>
+          <button class="option-btn" onclick="answer(this,1,0,2)"><span class="opt-label">C</span> Odontogenic keratocyst</button>
+          <button class="option-btn" onclick="answer(this,1,0,3)"><span class="opt-label">D</span> Lateral periodontal cyst</button>
+        </div>
+        <div class="feedback" id="fb-1-0"></div>
+      </div>
+
+      <div class="question-card" id="q1-1">
+        <div class="question-text"><span class="question-num">7</span>Ameloblastoma is most commonly located in which region of the jaw?</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,1,1,0)"><span class="opt-label">A</span> Anterior maxilla</button>
+          <button class="option-btn" onclick="answer(this,1,1,1)"><span class="opt-label">B</span> Posterior mandible (molar-ramus region)</button>
+          <button class="option-btn" onclick="answer(this,1,1,2)"><span class="opt-label">C</span> Anterior mandible</button>
+          <button class="option-btn" onclick="answer(this,1,1,3)"><span class="opt-label">D</span> Posterior maxilla</button>
+        </div>
+        <div class="feedback" id="fb-1-1"></div>
+      </div>
+
+      <div class="question-card" id="q1-2">
+        <div class="question-text"><span class="question-num">8</span>Leukoplakia is best defined as:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,1,2,0)"><span class="opt-label">A</span> A white patch that can be rubbed off</button>
+          <button class="option-btn" onclick="answer(this,1,2,1)"><span class="opt-label">B</span> A white patch that cannot be rubbed off and cannot be classified as any other known disease</button>
+          <button class="option-btn" onclick="answer(this,1,2,2)"><span class="opt-label">C</span> A red patch on the oral mucosa</button>
+          <button class="option-btn" onclick="answer(this,1,2,3)"><span class="opt-label">D</span> A benign white lesion caused by Candida</button>
+        </div>
+        <div class="feedback" id="fb-1-2"></div>
+      </div>
+
+      <div class="question-card" id="q1-3">
+        <div class="question-text"><span class="question-num">9</span>Fordyce spots (Fordyce granules) in the oral cavity are:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,1,3,0)"><span class="opt-label">A</span> Malignant melanocytic lesions</button>
+          <button class="option-btn" onclick="answer(this,1,3,1)"><span class="opt-label">B</span> Ectopic sebaceous glands — a normal anatomical variant</button>
+          <button class="option-btn" onclick="answer(this,1,3,2)"><span class="opt-label">C</span> Minor salivary gland tumors</button>
+          <button class="option-btn" onclick="answer(this,1,3,3)"><span class="opt-label">D</span> Viral warts</button>
+        </div>
+        <div class="feedback" id="fb-1-3"></div>
+      </div>
+
+      <div class="question-card" id="q1-4">
+        <div class="question-text"><span class="question-num">10</span>Which of the following jaw lesions is associated with Gorlin-Goltz syndrome (Nevoid Basal Cell Carcinoma Syndrome)?</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,1,4,0)"><span class="opt-label">A</span> Radicular cyst</button>
+          <button class="option-btn" onclick="answer(this,1,4,1)"><span class="opt-label">B</span> Dentigerous cyst</button>
+          <button class="option-btn" onclick="answer(this,1,4,2)"><span class="opt-label">C</span> Odontogenic keratocyst (OKC)</button>
+          <button class="option-btn" onclick="answer(this,1,4,3)"><span class="opt-label">D</span> Nasopalatine duct cyst</button>
+        </div>
+        <div class="feedback" id="fb-1-4"></div>
+      </div>
+
+      <div class="subject-nav">
+        <button class="nav-btn" onclick="showSubject(0)">← Previous</button>
+        <button class="nav-btn" onclick="showSubject(2)">Next Subject →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SUBJECT 3: ORAL MEDICINE ===== -->
+  <div class="subject-panel" id="panel-2">
+    <div class="subject-header" style="background: linear-gradient(135deg,#b45309,#d97706);">🩺 Oral Medicine</div>
+    <div class="questions-container">
+      <div class="progress-wrap"><div class="progress-fill" id="prog-2" style="width:0%"></div></div>
+
+      <div class="question-card" id="q2-0">
+        <div class="question-text"><span class="question-num">11</span>Recurrent Aphthous Stomatitis (RAS) most commonly presents as which type?</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,2,0,0)"><span class="opt-label">A</span> Major aphthous ulcer</button>
+          <button class="option-btn" onclick="answer(this,2,0,1)"><span class="opt-label">B</span> Minor aphthous ulcer</button>
+          <button class="option-btn" onclick="answer(this,2,0,2)"><span class="opt-label">C</span> Herpetiform ulcer</button>
+          <button class="option-btn" onclick="answer(this,2,0,3)"><span class="opt-label">D</span> Traumatic ulcer</button>
+        </div>
+        <div class="feedback" id="fb-2-0"></div>
+      </div>
+
+      <div class="question-card" id="q2-1">
+        <div class="question-text"><span class="question-num">12</span>Oral submucous fibrosis is most strongly associated with:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,2,1,0)"><span class="opt-label">A</span> Tobacco smoking</button>
+          <button class="option-btn" onclick="answer(this,2,1,1)"><span class="opt-label">B</span> Areca nut (betel nut) chewing</button>
+          <button class="option-btn" onclick="answer(this,2,1,2)"><span class="opt-label">C</span> Alcohol consumption</button>
+          <button class="option-btn" onclick="answer(this,2,1,3)"><span class="opt-label">D</span> HPV infection</button>
+        </div>
+        <div class="feedback" id="fb-2-1"></div>
+      </div>
+
+      <div class="question-card" id="q2-2">
+        <div class="question-text"><span class="question-num">13</span>Geographic tongue (Benign migratory glossitis) is characterized by:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,2,2,0)"><span class="opt-label">A</span> Fixed white plaques on the dorsum of the tongue</button>
+          <button class="option-btn" onclick="answer(this,2,2,1)"><span class="opt-label">B</span> Migrating erythematous patches with white/yellow borders on the tongue dorsum</button>
+          <button class="option-btn" onclick="answer(this,2,2,2)"><span class="opt-label">C</span> Black hairy discoloration of the tongue</button>
+          <button class="option-btn" onclick="answer(this,2,2,3)"><span class="opt-label">D</span> Painful ulcers on the lateral tongue</button>
+        </div>
+        <div class="feedback" id="fb-2-2"></div>
+      </div>
+
+      <div class="question-card" id="q2-3">
+        <div class="question-text"><span class="question-num">14</span>The classic triad of Behçet's syndrome includes:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,2,3,0)"><span class="opt-label">A</span> Oral ulcers, skin lesions, joint pain</button>
+          <button class="option-btn" onclick="answer(this,2,3,1)"><span class="opt-label">B</span> Recurrent oral ulcers, genital ulcers, and uveitis (eye inflammation)</button>
+          <button class="option-btn" onclick="answer(this,2,3,2)"><span class="opt-label">C</span> Dry mouth, dry eyes, arthritis</button>
+          <button class="option-btn" onclick="answer(this,2,3,3)"><span class="opt-label">D</span> Glossitis, angular cheilitis, atrophic mucositis</button>
+        </div>
+        <div class="feedback" id="fb-2-3"></div>
+      </div>
+
+      <div class="question-card" id="q2-4">
+        <div class="question-text"><span class="question-num">15</span>Burning Mouth Syndrome (BMS) is most frequently seen in:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,2,4,0)"><span class="opt-label">A</span> Young males</button>
+          <button class="option-btn" onclick="answer(this,2,4,1)"><span class="opt-label">B</span> Children under 12</button>
+          <button class="option-btn" onclick="answer(this,2,4,2)"><span class="opt-label">C</span> Post-menopausal women</button>
+          <button class="option-btn" onclick="answer(this,2,4,3)"><span class="opt-label">D</span> Pregnant women</button>
+        </div>
+        <div class="feedback" id="fb-2-4"></div>
+      </div>
+
+      <div class="subject-nav">
+        <button class="nav-btn" onclick="showSubject(1)">← Previous</button>
+        <button class="nav-btn" onclick="showSubject(3)">Next Subject →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SUBJECT 4: PERIODONTICS ===== -->
+  <div class="subject-panel" id="panel-3">
+    <div class="subject-header" style="background: linear-gradient(135deg,#065f46,#059669);">🦴 Periodontics</div>
+    <div class="questions-container">
+      <div class="progress-wrap"><div class="progress-fill" id="prog-3" style="width:0%"></div></div>
+
+      <div class="question-card" id="q3-0">
+        <div class="question-text"><span class="question-num">16</span>The normal clinical depth of a healthy gingival sulcus is:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,3,0,0)"><span class="opt-label">A</span> 0–1 mm</button>
+          <button class="option-btn" onclick="answer(this,3,0,1)"><span class="opt-label">B</span> 1–3 mm</button>
+          <button class="option-btn" onclick="answer(this,3,0,2)"><span class="opt-label">C</span> 4–6 mm</button>
+          <button class="option-btn" onclick="answer(this,3,0,3)"><span class="opt-label">D</span> 6–8 mm</button>
+        </div>
+        <div class="feedback" id="fb-3-0"></div>
+      </div>
+
+      <div class="question-card" id="q3-1">
+        <div class="question-text"><span class="question-num">17</span>The principal fiber group of the periodontal ligament (PDL) that resists occlusal forces is:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,3,1,0)"><span class="opt-label">A</span> Alveolar crest fibers</button>
+          <button class="option-btn" onclick="answer(this,3,1,1)"><span class="opt-label">B</span> Horizontal fibers</button>
+          <button class="option-btn" onclick="answer(this,3,1,2)"><span class="opt-label">C</span> Oblique fibers</button>
+          <button class="option-btn" onclick="answer(this,3,1,3)"><span class="opt-label">D</span> Apical fibers</button>
+        </div>
+        <div class="feedback" id="fb-3-1"></div>
+      </div>
+
+      <div class="question-card" id="q3-2">
+        <div class="question-text"><span class="question-num">18</span>Which index is used to measure gingival inflammation?</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,3,2,0)"><span class="opt-label">A</span> Plaque Index (PI) by Silness and Löe</button>
+          <button class="option-btn" onclick="answer(this,3,2,1)"><span class="opt-label">B</span> Gingival Index (GI) by Löe and Silness</button>
+          <button class="option-btn" onclick="answer(this,3,2,2)"><span class="opt-label">C</span> CPITN (Community Periodontal Index of Treatment Needs)</button>
+          <button class="option-btn" onclick="answer(this,3,2,3)"><span class="opt-label">D</span> OHI-S (Simplified Oral Hygiene Index)</button>
+        </div>
+        <div class="feedback" id="fb-3-2"></div>
+      </div>
+
+      <div class="question-card" id="q3-3">
+        <div class="question-text"><span class="question-num">19</span>The bacteria most commonly associated with chronic periodontitis is:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,3,3,0)"><span class="opt-label">A</span> Streptococcus mutans</button>
+          <button class="option-btn" onclick="answer(this,3,3,1)"><span class="opt-label">B</span> Porphyromonas gingivalis</button>
+          <button class="option-btn" onclick="answer(this,3,3,2)"><span class="opt-label">C</span> Actinobacillus actinomycetemcomitans</button>
+          <button class="option-btn" onclick="answer(this,3,3,3)"><span class="opt-label">D</span> Lactobacillus acidophilus</button>
+        </div>
+        <div class="feedback" id="fb-3-3"></div>
+      </div>
+
+      <div class="question-card" id="q3-4">
+        <div class="question-text"><span class="question-num">20</span>Scaling and root planing (SRP) is classified as which phase of periodontal therapy?</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,3,4,0)"><span class="opt-label">A</span> Surgical phase</button>
+          <button class="option-btn" onclick="answer(this,3,4,1)"><span class="opt-label">B</span> Phase I (Cause-related / Etiotropic) therapy</button>
+          <button class="option-btn" onclick="answer(this,3,4,2)"><span class="opt-label">C</span> Maintenance phase</button>
+          <button class="option-btn" onclick="answer(this,3,4,3)"><span class="opt-label">D</span> Restorative phase</button>
+        </div>
+        <div class="feedback" id="fb-3-4"></div>
+      </div>
+
+      <div class="subject-nav">
+        <button class="nav-btn" onclick="showSubject(2)">← Previous</button>
+        <button class="nav-btn" onclick="showSubject(4)">Next Subject →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SUBJECT 5: ENDODONTICS ===== -->
+  <div class="subject-panel" id="panel-4">
+    <div class="subject-header" style="background: linear-gradient(135deg,#9d174d,#db2777);">🦷 Endodontics</div>
+    <div class="questions-container">
+      <div class="progress-wrap"><div class="progress-fill" id="prog-4" style="width:0%"></div></div>
+
+      <div class="question-card" id="q4-0">
+        <div class="question-text"><span class="question-num">21</span>The most common cause of pulpitis is:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,4,0,0)"><span class="opt-label">A</span> Trauma</button>
+          <button class="option-btn" onclick="answer(this,4,0,1)"><span class="opt-label">B</span> Bacterial invasion due to dental caries</button>
+          <button class="option-btn" onclick="answer(this,4,0,2)"><span class="opt-label">C</span> Periodontal disease</button>
+          <button class="option-btn" onclick="answer(this,4,0,3)"><span class="opt-label">D</span> Iatrogenic (dental procedures)</button>
+        </div>
+        <div class="feedback" id="fb-4-0"></div>
+      </div>
+
+      <div class="question-card" id="q4-1">
+        <div class="question-text"><span class="question-num">22</span>The most commonly used irrigant during root canal treatment is:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,4,1,0)"><span class="opt-label">A</span> Hydrogen peroxide (3%)</button>
+          <button class="option-btn" onclick="answer(this,4,1,1)"><span class="opt-label">B</span> Sodium hypochlorite (NaOCl)</button>
+          <button class="option-btn" onclick="answer(this,4,1,2)"><span class="opt-label">C</span> Chlorhexidine gluconate</button>
+          <button class="option-btn" onclick="answer(this,4,1,3)"><span class="opt-label">D</span> Normal saline</button>
+        </div>
+        <div class="feedback" id="fb-4-1"></div>
+      </div>
+
+      <div class="question-card" id="q4-2">
+        <div class="question-text"><span class="question-num">23</span>Irreversible pulpitis is clinically distinguished from reversible pulpitis by:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,4,2,0)"><span class="opt-label">A</span> Pain that subsides immediately when stimulus is removed</button>
+          <button class="option-btn" onclick="answer(this,4,2,1)"><span class="opt-label">B</span> Spontaneous pain or pain that lingers after removal of stimulus</button>
+          <button class="option-btn" onclick="answer(this,4,2,2)"><span class="opt-label">C</span> Pain only on percussion</button>
+          <button class="option-btn" onclick="answer(this,4,2,3)"><span class="opt-label">D</span> Absence of pain to thermal stimulation</button>
+        </div>
+        <div class="feedback" id="fb-4-2"></div>
+      </div>
+
+      <div class="question-card" id="q4-3">
+        <div class="question-text"><span class="question-num">24</span>The standard material used for obturation (filling) of root canals is:</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,4,3,0)"><span class="opt-label">A</span> Silver points</button>
+          <button class="option-btn" onclick="answer(this,4,3,1)"><span class="opt-label">B</span> Calcium hydroxide paste</button>
+          <button class="option-btn" onclick="answer(this,4,3,2)"><span class="opt-label">C</span> Gutta-percha with sealer</button>
+          <button class="option-btn" onclick="answer(this,4,3,3)"><span class="opt-label">D</span> Amalgam</button>
+        </div>
+        <div class="feedback" id="fb-4-3"></div>
+      </div>
+
+      <div class="question-card" id="q4-4">
+        <div class="question-text"><span class="question-num">25</span>Which of the following best describes the "access opening" in endodontics?</div>
+        <div class="options">
+          <button class="option-btn" onclick="answer(this,4,4,0)"><span class="opt-label">A</span> The final restoration placed after root canal treatment</button>
+          <button class="option-btn" onclick="answer(this,4,4,1)"><span class="opt-label">B</span> The cavity prepared in the crown to gain straight-line access to the root canal system</button>
+          <button class="option-btn" onclick="answer(this,4,4,2)"><span class="opt-label">C</span> The measurement of the root canal length</button>
+          <button class="option-btn" onclick="answer(this,4,4,3)"><span class="opt-label">D</span> The apical foramen opening</button>
+        </div>
+        <div class="feedback" id="fb-4-4"></div>
+      </div>
+
+      <div class="subject-nav">
+        <button class="nav-btn" onclick="showSubject(3)">← Previous</button>
+        <button class="nav-btn finish-btn" onclick="showResults()">🏁 Finish Quiz</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /quiz-area -->
+
+<!-- RESULTS MODAL -->
+<div id="results-overlay">
+  <div id="results-card">
+    <div class="trophy" id="trophy-icon">🏆</div>
+    <h2>Quiz Complete!</h2>
+    <div class="final-score" id="final-score-text">0/25</div>
+    <div class="grade-label" id="grade-label"></div>
+
+    <div class="subject-breakdown" id="subject-breakdown"></div>
+
+    <p style="font-size:0.85rem;color:#64748b;margin-bottom:14px;">Time taken: <strong id="final-time">--</strong></p>
+    <button class="restart-btn" onclick="restartQuiz()">🔄 Restart Quiz</button>
+  </div>
+</div>
+
+<script>
+  // =============================================
+  // ANSWER KEY  [subjectIndex][questionIndex] = correctOptionIndex
+  // =============================================
+  const ANSWERS = [
+    [1, 1, 2, 1, 1],   // Pharmacology
+    [1, 1, 1, 1, 2],   // Oral Pathology
+    [1, 1, 1, 1, 2],   // Oral Medicine
+    [1, 2, 1, 1, 1],   // Periodontics
+    [1, 1, 1, 2, 1]    // Endodontics
+  ];
+
+  const EXPLANATIONS = [
+    // Pharmacology
+    [
+      "Lignocaine (Lidocaine) is the gold standard local anesthetic in dentistry, most widely used worldwide.",
+      "Adrenaline causes vasoconstriction at the injection site, which slows systemic absorption, prolongs anesthesia duration, and reduces the risk of systemic toxicity.",
+      "Amoxicillin is the first-line antibiotic for dental infections in non-penicillin-allergic patients due to its broad-spectrum activity against oral pathogens.",
+      "NSAIDs inhibit the Cyclo-oxygenase (COX-1 and COX-2) enzyme, thereby blocking prostaglandin synthesis and reducing inflammation and pain.",
+      "Clindamycin is the antibiotic of choice for penicillin-allergic patients with dental infections due to its excellent activity against oral anaerobes."
+    ],
+    // Oral Pathology
+    [
+      "The radicular (periapical) cyst is the most common odontogenic cyst, arising from the epithelial rests of Malassez at the apex of a non-vital tooth.",
+      "Ameloblastoma most commonly occurs in the posterior mandible (molar-ramus region), accounting for ~80% of cases.",
+      "Leukoplakia is a clinical diagnosis of exclusion — a white patch that cannot be scraped off and cannot be classified as any other known disease.",
+      "Fordyce spots are ectopic sebaceous glands visible as yellowish-white granules, most commonly on the buccal mucosa and vermilion border. They are a normal anatomical variant.",
+      "Odontogenic keratocysts (OKCs) are a hallmark feature of Gorlin-Goltz (Nevoid Basal Cell Carcinoma) Syndrome, often multiple and recurring."
+    ],
+    // Oral Medicine
+    [
+      "Minor aphthous ulcers account for ~80% of all RAS cases — small (<10mm), oval, non-scarring, and heal within 7–14 days.",
+      "Areca nut (betel nut) chewing is the primary causative factor for oral submucous fibrosis due to arecoline-induced fibroblast stimulation and collagen overproduction.",
+      "Geographic tongue (Benign Migratory Glossitis) shows characteristic erythematous patches with yellowish-white serpentine borders that migrate over time.",
+      "Behçet's syndrome classic triad: recurrent oral aphthous ulcers + genital ulcers + uveitis (eye inflammation). It is a systemic vasculitis.",
+      "Burning Mouth Syndrome predominantly affects post-menopausal women, likely due to hormonal changes affecting oral mucosa and pain pathways."
+    ],
+    // Periodontics
+    [
+      "The normal gingival sulcus depth is 1–3 mm. Depths >3 mm with attachment loss are considered pathological periodontal pockets.",
+      "The oblique fiber group is the largest and most numerous group in the PDL. They run obliquely from cementum to bone and resist occlusal (intrusive) forces.",
+      "The Gingival Index (GI) by Löe and Silness specifically measures the degree of gingival inflammation on a 0–3 scale.",
+      "Porphyromonas gingivalis is the primary periodontal pathogen in chronic periodontitis, a key component of the 'red complex' along with T. forsythia and T. denticola.",
+      "SRP is the cornerstone of Phase I (Cause-related/Etiotropic) therapy, aimed at removing etiological factors (plaque, calculus) before any surgical intervention."
+    ],
+    // Endodontics
+    [
+      "Dental caries is by far the most common cause of pulpitis, allowing bacterial invasion of the pulp through dentinal tubules.",
+      "Sodium hypochlorite (NaOCl) at 1–5.25% concentration is the gold-standard endodontic irrigant due to its antimicrobial activity and ability to dissolve organic tissue.",
+      "Irreversible pulpitis is characterized by spontaneous pain or pain that lingers/persists after the stimulus (e.g., hot/cold) is removed, indicating irreparable pulp damage.",
+      "Gutta-percha (natural rubber) combined with an endodontic sealer is the universally accepted standard for permanent root canal obturation.",
+      "Access opening (access cavity) is the initial coronal preparation that allows the clinician direct, straight-line access to locate and enter all root canal orifices."
+    ]
+  ];
+
+  const SUBJECT_NAMES = ["Dental Pharmacology","Oral Pathology","Oral Medicine","Periodontics","Endodontics"];
+  const SUBJECT_ICONS = ["💊","🔬","🩺","🦴","🦷"];
+
+  // State
+  let score = 0;
+  let answered = 0;
+  let subjectScores = [0,0,0,0,0];
+  let subjectAnswered = [0,0,0,0,0];
+  let timerSeconds = 0;
+  let timerInterval = null;
+  let currentSubject = 0;
+
+  // =============================================
+  // TIMER
+  // =============================================
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      timerSeconds++;
+      const m = String(Math.floor(timerSeconds/60)).padStart(2,'0');
+      const s = String(timerSeconds%60).padStart(2,'0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+    }, 1000);
+  }
+
+  // =============================================
+  // ANSWER HANDLER
+  // =============================================
+  function answer(btn, subjectIdx, qIdx, optionIdx) {
+    const allBtns = btn.closest('.options').querySelectorAll('.option-btn');
+    allBtns.forEach(b => b.disabled = true);
+
+    const correct = ANSWERS[subjectIdx][qIdx];
+    const fb = document.getElementById(`fb-${subjectIdx}-${qIdx}`);
+
+    if (optionIdx === correct) {
+      btn.classList.add('correct');
+      fb.textContent = '✅ Correct! ' + EXPLANATIONS[subjectIdx][qIdx];
+      fb.className = 'feedback show correct-fb';
+      score++;
+      subjectScores[subjectIdx]++;
+      document.getElementById('live-score').textContent = score;
+    } else {
+      btn.classList.add('wrong');
+      allBtns[correct].classList.add('correct');
+      fb.textContent = '❌ Incorrect. ' + EXPLANATIONS[subjectIdx][qIdx];
+      fb.className = 'feedback show wrong-fb';
+    }
+
+    answered++;
+    subjectAnswered[subjectIdx]++;
+    document.getElementById('live-answered').textContent = answered;
+    document.getElementById('live-total').textContent = score;
+
+    // Update progress bar
+    const pct = (subjectAnswered[subjectIdx] / 5) * 100;
+    document.getElementById(`prog-${subjectIdx}`).style.width = pct + '%';
+
+    // Mark tab as completed
+    if (subjectAnswered[subjectIdx] === 5) {
+      document.getElementById(`tab-${subjectIdx}`).classList.add('completed');
+    }
+  }
+
+  // =============================================
+  // TAB NAVIGATION
+  // =============================================
+  function showSubject(idx) {
+    document.querySelectorAll('.subject-panel').forEach((p,i) => {
+      p.classList.toggle('active', i===idx);
+    });
+    document.querySelectorAll('.tab-btn').forEach((t,i) => {
+      t.classList.toggle('active', i===idx);
+    });
+    currentSubject = idx;
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  // =============================================
+  // RESULTS
+  // =============================================
+  function showResults() {
+    clearInterval(timerInterval);
+    const m = String(Math.floor(timerSeconds/60)).padStart(2,'0');
+    const s = String(timerSeconds%60).padStart(2,'0');
+    document.getElementById('final-time').textContent = `${m}:${s}`;
+
+    const pct = Math.round((score/25)*100);
+    document.getElementById('final-score-text').textContent = `${score} / 25`;
+
+    let grade, color, trophy;
+    if (pct >= 80) { grade='Excellent 🌟'; color='#16a34a'; trophy='🏆'; }
+    else if (pct >= 60) { grade='Good 👍'; color='#0369a1'; trophy='🎓'; }
+    else if (pct >= 40) { grade='Needs Improvement 📚'; color='#d97706'; trophy='📖'; }
+    else { grade='Keep Studying 💪'; color='#dc2626'; trophy='💪'; }
+
+    document.getElementById('trophy-icon').textContent = trophy;
+    const gl = document.getElementById('grade-label');
+    gl.textContent = grade;
+    gl.style.background = color + '22';
+    gl.style.color = color;
+    gl.style.border = `1.5px solid ${color}`;
+
+    // Breakdown
+    const bd = document.getElementById('subject-breakdown');
+    bd.innerHTML = SUBJECT_NAMES.map((name,i) => {
+      const sc = subjectScores[i];
+      const barPct = (sc/5)*100;
+      return `<div class="breakdown-row">
+        <div>
+          <div class="subj-name">${SUBJECT_ICONS[i]} ${name}</div>
+          <div class="result-bar-wrap"><div class="result-bar" style="width:${barPct}%;background:${barPct>=80?'#16a34a':barPct>=60?'#0369a1':'#dc2626'}"></div></div>
+        </div>
+        <div class="subj-score">${sc}/5</div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('results-overlay').classList.add('show');
+  }
+
+  // =============================================
+  // RESTART
+  // =============================================
+  function restartQuiz() {
+    score=0; answered=0; timerSeconds=0;
+    subjectScores=[0,0,0,0,0];
+    subjectAnswered=[0,0,0,0,0];
+    document.getElementById('live-score').textContent='0';
+    document.getElementById('live-answered').textContent='0';
+    document.getElementById('live-total').textContent='0';
+    document.getElementById('timer-display').textContent='00:00';
+    document.querySelectorAll('.option-btn').forEach(b => {
+      b.disabled=false;
+      b.classList.remove('correct','wrong');
+    });
+    document.querySelectorAll('.feedback').forEach(f => {
+      f.className='feedback';
+      f.textContent='';
+    });
+    document.querySelectorAll('.progress-fill').forEach(p => p.style.width='0%');
+    document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('completed'));
+    document.getElementById('results-overlay').classList.remove('show');
+    showSubject(0);
+    clearInterval(timerInterval);
+    startTimer();
+  }
+
+  // Start timer on load
+  startTimer();
+</script>
+</body>
+</html>
